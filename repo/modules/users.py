@@ -40,6 +40,15 @@ class UsersRepo(BaseRepo):
         with self._s.begin() as s:
             return s.execute(select(UserData).where(UserData.connection_id == connection_id)).scalar_one_or_none()
 
+    def update(self, user: UserData) -> bool:
+        try:
+            with self._s.begin() as s:
+                s.merge(user)
+            return True
+        except Exception as e:
+            logging.error(e)
+            return False
+
     def delete(self, user: UserData) -> bool:
         try:
             with self._s.begin() as s:
