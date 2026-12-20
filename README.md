@@ -1,5 +1,3 @@
-# [Official bot](https://t.me/MessageLoggingBot) 
-
 ## Telegram private message logging based on Telegram Business features
 
 This bot was designed for those who would like to receive some kind of notification when someone edits or 
