@@ -2,7 +2,7 @@ import logging
 from typing import Callable, Dict, Any, Awaitable
 
 from aiogram import BaseMiddleware, Bot
-from aiogram.types import TelegramObject, User
+from aiogram.types import Update
 
 from middlewares.whitelist import _parse_ids
 from repo import Repo
@@ -37,37 +37,15 @@ async def _restore_connection(repo: Repo, bot: Bot, business_connection_id: str)
         logging.warning(f"Business connection owner {bc.user.id} is not in ALLOWED_IDS")
         return
 
-    user_data = repo.users.get(bc.user.id)
-    if user_data is None:
-        repo.users.add(UserData(id=bc.user.id, connection_id=connection_id, language=bc.user.language_code))
-    else:
-        user_data.connection_id = connection_id
-        repo.users.update(user_data)
-
-    logging.info(f"Restored missed business connection for user {bc.user.id}")
+    repo.users.add(UserData(id=bc.user.id, connection_id=connection_id, language=bc.user.language_code))
+    logging.info("Restored missed business connection for user %s", bc.user.id)
 
 
 class UsersMiddleware(BaseMiddleware):
-    async def __call__(self, handler: Callable[[TelegramObject, Dict[str, Any]], Awaitable[Any]], event: TelegramObject,
+    async def __call__(self, handler: Callable[[Update, Dict[str, Any]], Awaitable[Any]], event: Update,
                        data: Dict[str, Any]) -> Any:
-        repo: Repo = data["repo"]
-        user: User = data.get("event_from_user", None)
-
-        business_connection_id = getattr(data.get("event_context"), "business_connection_id", None)
-        if business_connection_id is not None:
-            await _restore_connection(repo, data["bot"], business_connection_id)
-
-        if user is None:
-            return await handler(event, data)
-
-        user_data = repo.users.get(user.id)
-
-        if user_data is None or data.get('business_connection_id') is None:
-            return await handler(event, data)
-
-        connection_id = get_text_hash(data['business_connection_id'])
-        if user_data.connection_id != connection_id:
-            user_data.connection_id = connection_id
-            repo.save()
+        business_connection_id = data["event_context"].business_connection_id
+        if business_connection_id is not None and event.business_connection is None:
+            await _restore_connection(data["repo"], data["bot"], business_connection_id)
 
         return await handler(event, data)

@@ -1,108 +1,43 @@
 import logging
 
-from aiogram import Router, Bot
+from aiogram import Router
 from aiogram.enums import ContentType
 from aiogram.types import Message
-from aiogram.utils.i18n import gettext as _
 
 from filters.ContentTypeFilter import ContentTypeFilter
+from handlers.media import CAPTION_MEDIA, file_id
 from repo import Repo
 from repo.modules.messages import MessageData
 from utils.encryptor import get_text_hash, TextEncryptor
 
 message_receive_route = Router()
-bad_users = []  # Used to prevent spam if user is not found in db
 
 
-# Text
-@message_receive_route.business_message(ContentTypeFilter(ContentType.TEXT,))
-async def text_handle(msg: Message, repo: Repo, bot: Bot) -> None:
-    user = repo.users.get_by_connection(get_text_hash(msg.business_connection_id))
-
-    if user is None:
-        if get_text_hash(msg.business_connection_id) not in bad_users:
-            bad_users.append(get_text_hash(msg.business_connection_id))
-            bot_info = await bot.me()
-            await msg.answer(
-                _("An error has occurred! Please add the bot to your profile again!\n\n<i>via</i> @{bot_username}").format(
-                    bot_username=bot_info.username))
-        return
-
-    if user.id == msg.from_user.id:
-        return
-
-    msg_data = MessageData(connection_id=get_text_hash(msg.business_connection_id),
-                           message_id=msg.message_id,
-                           message=TextEncryptor(key=msg.business_connection_id).encrypt(msg.html_text))
-
-    repo.messages.add(message=msg_data)
-
-
-# Sticker
-@message_receive_route.business_message(ContentTypeFilter(ContentType.STICKER, ))
-async def stick_handle(msg: Message, repo: Repo, bot: Bot) -> None:
-    user = repo.users.get_by_connection(get_text_hash(msg.business_connection_id))
-
-    if user is None:
-        if get_text_hash(msg.business_connection_id) not in bad_users:
-            bad_users.append(get_text_hash(msg.business_connection_id))
-            bot_info = await bot.me()
-            await msg.answer(
-                _("An error has occurred! Please add the bot to your profile again!\n\n<i>via</i> @{bot_username}").format(
-                    bot_username=bot_info.username))
-        return
-
-    if user.id == msg.from_user.id:
-        return
-
-    msg_data = MessageData(connection_id=get_text_hash(msg.business_connection_id),
-                           message_id=msg.message_id,
-                           is_sticker=True,
-                           sticker=TextEncryptor(key=msg.business_connection_id).encrypt(msg.sticker.file_id))
-
-    repo.messages.add(message=msg_data)
-
-
-# Media (Video, Animation, Voice, Photo, Audio)
 @message_receive_route.business_message(
-    ContentTypeFilter(
-        ContentType.VIDEO,
-        ContentType.VOICE,
-        ContentType.ANIMATION,
-        ContentType.PHOTO,
-        ContentType.VIDEO_NOTE,
-        ContentType.AUDIO,
-        ContentType.DOCUMENT,
-    )
+    ContentTypeFilter(ContentType.TEXT, ContentType.STICKER, ContentType.VIDEO_NOTE, *CAPTION_MEDIA)
 )
-async def media_handle(msg: Message, repo: Repo, bot: Bot) -> None:
-    user = repo.users.get_by_connection(get_text_hash(msg.business_connection_id))
-
-    if user is None:
-        if get_text_hash(msg.business_connection_id) not in bad_users:
-            bad_users.append(get_text_hash(msg.business_connection_id))
-            bot_info = await bot.me()
-            await msg.answer(
-                _("An error has occurred! Please add the bot to your profile again!\n\n<i>via</i> @{bot_username}").format(
-                    bot_username=bot_info.username))
+async def receive_message(msg: Message, repo: Repo) -> None:
+    connection_id = get_text_hash(msg.business_connection_id)
+    user = repo.users.get_by_connection(connection_id)
+    if user is None or msg.from_user is None or user.id == msg.from_user.id:
         return
 
-    if user.id == msg.from_user.id:
-        return
+    cipher = TextEncryptor(key=msg.business_connection_id)
+    message = MessageData(connection_id=connection_id, chat_id=msg.chat.id, message_id=msg.message_id)
+    if msg.text is not None or msg.caption is not None:
+        message.message = cipher.encrypt(msg.html_text)
 
-    msg_data = MessageData(connection_id=get_text_hash(msg.business_connection_id),
-                           message_id=msg.message_id,
-                           is_media=True,
-                           media_type=msg.content_type,
-                           media=TextEncryptor(key=msg.business_connection_id).encrypt(
-                               msg.model_dump()[msg.content_type][
-                                   'file_id'] if msg.content_type != ContentType.PHOTO else msg.photo[-1].file_id),
-                           message=TextEncryptor(key=msg.business_connection_id).encrypt(
-                               msg.caption) if msg.caption is not None else None)
+    if msg.content_type == ContentType.STICKER:
+        message.is_sticker = True
+        message.sticker = cipher.encrypt(msg.sticker.file_id)
+    elif msg.content_type != ContentType.TEXT:
+        message.is_media = True
+        message.media_type = msg.content_type.value
+        message.media = cipher.encrypt(file_id(msg))
 
-    repo.messages.add(message=msg_data)
+    repo.messages.add(message)
 
 
 @message_receive_route.business_message()
 async def not_handled(msg: Message):
-    logging.warning(f"Message of type {msg.content_type} is not handled!")
+    logging.warning("Message of type %s is not handled", msg.content_type)

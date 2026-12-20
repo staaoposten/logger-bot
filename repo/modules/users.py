@@ -1,9 +1,7 @@
-import logging
-import typing
-
-from sqlalchemy import Column, String, BigInteger, select
+from sqlalchemy import BigInteger, Column, String, delete, select
 
 from repo.modules.base import Base, BaseRepo
+from repo.modules.messages import MessageData
 
 
 class UserData(Base):
@@ -16,44 +14,30 @@ class UserData(Base):
 
 
 class UsersRepo(BaseRepo):
-    def __init__(self, s) -> None:
-        super().__init__(s)
+    def get(self, id: int) -> UserData | None:
+        with self._s.begin() as s:
+            return s.get(UserData, id)
+
+    def get_by_connection(self, connection_id: str) -> UserData | None:
+        with self._s.begin() as s:
+            return s.scalar(select(UserData).filter_by(connection_id=connection_id))
 
     def add(self, user: UserData) -> bool:
-        s = self.get(user.id)
-        if s is not None:
-            return False
-
-        try:
-            with self._s.begin() as s:
+        with self._s.begin() as s:
+            current = s.get(UserData, user.id)
+            if current is None:
                 s.add(user)
-            return True
-        except Exception as e:
-            logging.error(e)
+                return True
+            if current.connection_id != user.connection_id:
+                s.execute(delete(MessageData).where(MessageData.connection_id == current.connection_id))
+                current.connection_id = user.connection_id
             return False
 
-    def get(self, id: int) -> typing.Optional[UserData]:
+    def disconnect(self, user_id: int, connection_id: str) -> bool:
         with self._s.begin() as s:
-            return s.execute(select(UserData).where(UserData.id == id)).scalar_one_or_none()
-
-    def get_by_connection(self, connection_id: str) -> typing.Optional[UserData]:
-        with self._s.begin() as s:
-            return s.execute(select(UserData).where(UserData.connection_id == connection_id)).scalar_one_or_none()
-
-    def update(self, user: UserData) -> bool:
-        try:
-            with self._s.begin() as s:
-                s.merge(user)
+            user = s.get(UserData, user_id)
+            if user is None or user.connection_id != connection_id:
+                return False
+            s.execute(delete(MessageData).where(MessageData.connection_id == connection_id))
+            s.delete(user)
             return True
-        except Exception as e:
-            logging.error(e)
-            return False
-
-    def delete(self, user: UserData) -> bool:
-        try:
-            with self._s.begin() as s:
-                s.delete(user)
-            return True
-        except Exception as e:
-            logging.error(e)
-            return False

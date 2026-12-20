@@ -1,8 +1,8 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import sessionmaker
 
 from repo.modules.base import Base
-from repo.modules.messages import MessagesRepo
+from repo.modules.messages import MessagesRepo, message_key
 from repo.modules.users import UsersRepo
 
 
@@ -12,11 +12,15 @@ class Repo:
 
         self._Session = sessionmaker(bind=self.engine, expire_on_commit=False)
 
-        Base.metadata.create_all(self.engine)
+        self._init_schema()
 
-    def save(self) -> None:
-        with self._Session() as session:
-            session.commit()
+    def _init_schema(self) -> None:
+        Base.metadata.create_all(self.engine)
+        with self.engine.begin() as connection:
+            columns = inspect(connection).get_columns("messages")
+            if not any(column["name"] == "chat_id" for column in columns):
+                connection.exec_driver_sql("ALTER TABLE messages ADD COLUMN chat_id BIGINT")
+            message_key.create(connection, checkfirst=True)
 
     @property
     def users(self) -> UsersRepo:

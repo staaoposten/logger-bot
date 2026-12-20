@@ -1,4 +1,5 @@
 import asyncio
+import html
 import logging
 
 from aiogram import Bot, Dispatcher
@@ -8,7 +9,7 @@ from aiogram.enums import ParseMode, ContentType
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.exceptions import TelegramForbiddenError
 from aiogram.filters import ExceptionTypeFilter
-from aiogram.types import BusinessConnection, Message, BotCommand, ErrorEvent
+from aiogram.types import BusinessConnection, Message, BotCommand, ErrorEvent, User
 from aiogram.utils.i18n import gettext as _, I18n, SimpleI18nMiddleware
 
 from middlewares.whitelist import WhitelistMiddleware
@@ -49,48 +50,30 @@ dp["repo"] = repo
 async def connection_handler(bc: BusinessConnection, bot: Bot) -> None:
     connection_id = get_text_hash(bc.id)
 
-    user = repo.users.get(bc.user.id)
-
     if not bc.is_enabled:
-        repo.messages.delete_by_cid(connection_id=connection_id)
-        repo.users.delete(user=user)
-
-        text = _("⚠ All your data was cleared because of disconnecting")
-
-        await bot.send_message(chat_id=bc.user.id, text=text)
+        if repo.users.disconnect(bc.user.id, connection_id):
+            await bot.send_message(chat_id=bc.user.id, text=_("⚠ All your data was cleared because of disconnecting"))
         return
 
-    if user is not None:
-        if user.connection_id != connection_id:
-            user.connection_id = connection_id
-            repo.save()
-
-            repo.messages.delete_by_cid(connection_id=connection_id)
-    s = repo.users.add(UserData(id=bc.user.id,
-                                connection_id=get_text_hash(bc.id),
-                                language=bc.user.language_code))
-
-    if s:
-        text = _("Hello, <b><a href='tg://user?id={user_id}'>{name}</a></b>!"
-                 "\nI will help you to log editing and deleting messages done by another users!"
-                 "\n\n<a href='https://github.com/SyperAlexKomp/tg-message-logger-bot'>Source code</a>").format(
-            name=bc.user.full_name,
-            user_id=bc.user.id)
-
-        await bot.send_photo(chat_id=bc.user.id,
-                             caption=text,
-                             photo="https://omeba-work.com/screenshoot/fc36db79d525fb040fbad9c8039c8dca.jpg")
+    user = UserData(id=bc.user.id, connection_id=connection_id, language=bc.user.language_code)
+    if repo.users.add(user):
+        await send_welcome(bc.user, bot)
 
 
-@dp.message(ContentTypeFilter(ContentType.TEXT,))
-async def get_chat_id(msg: Message, bot: Bot) -> None:
+@dp.message(ContentTypeFilter(ContentType.TEXT))
+async def welcome_message(msg: Message, bot: Bot) -> None:
+    if msg.from_user:
+        await send_welcome(msg.from_user, bot)
+
+
+async def send_welcome(user: User, bot: Bot) -> None:
     text = _("Hello, <b><a href='tg://user?id={user_id}'>{name}</a></b>!"
              "\nI will help you to log editing and deleting messages done by another users!"
-             "\n\n<a href='https://github.com/SyperAlexKomp/tg-message-logger-bot'>Source code</a>").format(
-        name=msg.from_user.full_name,
-        user_id=msg.from_user.id)
+             "\n\n<a href='https://github.com/staaoposten/logger-bot'>Source code</a>").format(
+        name=html.escape(user.full_name),
+        user_id=user.id)
 
-    await bot.send_photo(chat_id=msg.from_user.id,
+    await bot.send_photo(chat_id=user.id,
                          caption=text,
                          photo="https://omeba-work.com/screenshoot/fc36db79d525fb040fbad9c8039c8dca.jpg")
 
@@ -108,7 +91,6 @@ async def main() -> None:
         )
         logging.info(f"Using custom Telegram API server: {config.BOT.api_server} [local: {config.BOT.is_api_local}]")
 
-
     bot = Bot(
         token=config.BOT.token,
         default=DefaultBotProperties(
@@ -118,21 +100,18 @@ async def main() -> None:
         session=session
     )
 
-    # English commands translation
     await bot.set_my_commands(
         commands=[
             BotCommand(command="start", description="Short information about bot capabilities"),
         ],
         language_code="en"
     )
-    # Russian commands translation
     await bot.set_my_commands(
         commands=[
             BotCommand(command="start", description="Краткая информация о возможностях бота")
         ],
         language_code="ru"
     )
-    # Ukrainian commands translation
     await bot.set_my_commands(
         commands=[
             BotCommand(command="start", description="Швидка довідка о можливостях бота")

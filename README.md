@@ -14,6 +14,13 @@ allows you to guarantee complete safety of messages.
 - Stickers
 - Video note
 
+### Upgrading an existing database
+
+On the first start after this update, the bot adds a nullable `chat_id` column and a unique index
+on `(connection_id, chat_id, message_id)`. The database account needs permission to alter the table
+and create the index. Older rows stay in the database until disconnect, but the bot skips them for
+edit and deletion alerts because it cannot identify the original chat.
+
 ### Known Issues:
 - **Rich Messages and other new message types are currently unsupported!** Due to the different structure of such messages it will require
 huge change to the database structure or increase of storage usage. I will think how to better store this type of message,
