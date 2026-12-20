@@ -99,4 +99,4 @@ async def receive_message(msg: Message, repo: Repo, bot: Bot) -> None:
         body = preview(text, 500) if text else msg.content_type.value
         notices.append(_("New message", locale=user.language) + quote(body))
     if notices:
-        await bot.send_message(chat_id=user.id, text=author(msg.chat) + "\n" + "\n".join(notices))
+        await bot.send_message(chat_id=user.id, text=author(msg.chat, msg.from_user) + "\n" + "\n".join(notices))

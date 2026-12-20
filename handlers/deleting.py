@@ -8,7 +8,7 @@ from aiogram.types import BusinessMessagesDeleted
 from aiogram.utils.i18n import gettext as _
 from cryptography.fernet import InvalidToken
 
-from handlers.content import replay_rich
+from handlers.content import replay_rich, saved_text
 from handlers.formatting import author, context, deliver_text, expired, quote
 from handlers.media import send_media
 from repo import Repo
@@ -28,7 +28,9 @@ async def send_deleted(bot: Bot, user: UserData, message: MessageData, cipher: T
             return
         except (ValueError, TelegramBadRequest, InvalidToken):
             logging.warning("Using the text preview for a rich message")
-    text = header + quote(cipher.decrypt(message.message) if message.message else "")
+    text = header
+    if message.message:
+        text += "\n" + quote(saved_text(message, cipher))
     if message.is_media and len(text) > 1024:
         await deliver_text(bot, user.id, text)
         text = None
@@ -67,23 +69,23 @@ async def messages_deleted(bdm: BusinessMessagesDeleted, bot: Bot, repo: Repo) -
     header = "<b>" + _("Message deleted", locale=user.language) + "</b> · " + author(chat)
     cipher = TextEncryptor(key=bdm.business_connection_id)
     for message_id in bdm.message_ids:
-        message = repo.messages.get(message_id, connection_id, chat.id)
+        message = repo.messages.for_event(message_id, connection_id, chat.id, private=chat.type == "private")
         if message is None:
             continue
         active = repo.settings.active(connection_id, chat.id)
         if not active:
             return
         prefs, settings = active
-        if expired(message, prefs):
+        if expired(message, prefs) or (message.chat_id is None and settings.legacy_cleared):
             continue
-        if not settings.deletions:
-            repo.messages.delete(message)
-            continue
-        try:
-            details = context(repo, message, prefs, cipher, user.language)
-            await send_deleted(bot, user, message, cipher, header + details)
-        except (TelegramBadRequest, InvalidToken):
-            logging.warning("Could not send deletion notification for message %s", message_id)
-            continue
+        if settings.deletions:
+            try:
+                details = context(repo, message, prefs, cipher, user.language)
+                await send_deleted(bot, user, message, cipher, header + details)
+            except (TelegramBadRequest, InvalidToken):
+                logging.warning("Could not send deletion notification for message %s", message_id)
+                continue
+        message.chat_id = chat.id
         repo.messages.delete(message)
-        await asyncio.sleep(0.4)
+        if settings.deletions:
+            await asyncio.sleep(0.4)

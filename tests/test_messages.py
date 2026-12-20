@@ -15,7 +15,7 @@ from handlers.receive import message_receive_route
 from repo import Repo
 from repo.modules.messages import MessageData
 from repo.modules.users import UserData
-from utils.encryptor import get_text_hash
+from utils.encryptor import TextEncryptor, get_text_hash
 
 CONNECTION = "test-connection"
 CID = get_text_hash(CONNECTION)
@@ -45,9 +45,9 @@ class MessagesTest(IsolatedAsyncioTestCase):
         with patch("repo.repo.create_engine", return_value=self.engine):
             return Repo("test", "", "", 0, "")
 
-    async def dispatch(self, event, chat_id=2, **fields):
+    async def dispatch(self, event, chat_id=2, username=None, **fields):
         data = dict(business_connection_id=CONNECTION,
-                    chat=dict(id=chat_id, type="private", first_name="<Alex>"), **fields)
+                    chat=dict(id=chat_id, type="private", first_name="<Alex>", username=username), **fields)
         if event != "deleted_business_messages":
             data.setdefault("date", 123456)
             data.setdefault("from_user", dict(id=chat_id, is_bot=False, first_name="Alex"))
@@ -250,7 +250,7 @@ class MessagesTest(IsolatedAsyncioTestCase):
         alert = self.bot.send_message.await_args.kwargs
         self.assertEqual(alert["chat_id"], 1)
         self.assertIn("Alex → New", alert["text"])
-        self.assertIn("nick", alert["text"])
+        self.assertIn('href="https://t.me/nick"', alert["text"])
         self.assertIn("&lt;hello&gt;", alert["text"])
         self.assertNotIn("nick", self.repo.settings.chat(CID, 2).profile)
         await self.click("change:2:profiles")
@@ -310,6 +310,7 @@ class MessagesTest(IsolatedAsyncioTestCase):
         await self.dispatch("business_message", message_id=2, text="a" * 4096)
         await self.dispatch("edited_business_message", message_id=2, text="b" * 4096)
         chunks = [call.kwargs["text"] for call in self.bot.send_message.await_args_list]
+        self.assertIn('href="tg://user?id=2"', chunks[0])
         self.assertTrue(all(len(chunk) <= 4096 for chunk in chunks))
         self.assertIn("a" * 4096, "".join(chunks))
         self.assertIn("b" * 4096, "".join(chunks))
@@ -323,3 +324,88 @@ class MessagesTest(IsolatedAsyncioTestCase):
         self.assertEqual(self.repo.settings.totals(CID), (1, 0, 0, 0))
         self.assertTrue(self.repo.settings.chat(CID, 2).excluded)
         self.assertIsNone(self.repo.settings.chat(CID, 2).label)
+
+    def seed_legacy(self, message_id, text, cid=CID, photo=False):
+        cipher = TextEncryptor(CONNECTION)
+        with self.engine.begin() as conn:
+            conn.execute(MessageData.__table__.insert().values(
+                connection_id=cid, message_id=message_id, message=cipher.encrypt(text),
+                is_media=photo, media_type="photo" if photo else None,
+                media=cipher.encrypt("old-photo") if photo else None
+            ))
+
+    async def test_deletion_after_upgrade_and_restart(self):
+        with self.engine.begin() as conn:
+            conn.exec_driver_sql("DROP TABLE messages")
+            conn.exec_driver_sql("CREATE TABLE messages (id INTEGER PRIMARY KEY, connection_id TEXT, "
+                                 "message_id BIGINT, message TEXT, is_sticker BOOLEAN, is_media BOOLEAN, "
+                                 "sticker TEXT, media TEXT, media_type TEXT)")
+            conn.exec_driver_sql("INSERT INTO messages (connection_id, message_id, message) VALUES (?, 1, ?)",
+                                 (CID, TextEncryptor(CONNECTION).encrypt("before upgrade")))
+        self.repo = self.open_repo()
+        await self.dispatch("business_message", message_id=2, text="before restart")
+        self.repo = self.open_repo()
+        await self.dispatch("deleted_business_messages", username="Alex_1", message_ids=[1, 2])
+        alerts = [call.kwargs["text"] for call in self.bot.send_message.await_args_list]
+        self.assertIn("before upgrade", alerts[0])
+        self.assertIn("before restart", alerts[1])
+        for alert in alerts:
+            self.assertIn('<a href="https://t.me/Alex_1">&lt;Alex&gt;</a>', alert)
+        self.assertEqual(self.repo.settings.storage(CID), 0)
+        self.assertEqual(self.repo.settings.totals(CID, chat_id=2), (1, 0, 2, 0))
+
+    async def test_legacy_edit_scopes_row_and_preserves_latest_version(self):
+        self.seed_legacy(1, "original")
+        await self.dispatch("edited_business_message", message_id=1, text="changed", username="Alex_1")
+        text = self.bot.send_message.await_args.kwargs["text"]
+        self.assertIn("original", text)
+        self.assertIn('href="https://t.me/Alex_1"', text)
+        self.repo = self.open_repo()
+        self.assertIsNotNone(self.repo.messages.get(1, CID, 2))
+        await self.dispatch("deleted_business_messages", chat_id=3, message_ids=[1])
+        self.assertEqual(self.bot.send_message.await_count, 1)
+        await self.dispatch("deleted_business_messages", message_ids=[1])
+        text = self.bot.send_message.await_args.kwargs["text"]
+        self.assertIn("changed", text)
+        self.assertIn('href="tg://user?id=2"', text)
+
+    async def test_legacy_matching_ignores_conflicts_and_other_connections(self):
+        self.seed_legacy(1, "duplicate")
+        self.seed_legacy(1, "duplicate")
+        self.seed_legacy(2, "other account", cid=get_text_hash("other"))
+        self.seed_legacy(3, "missing chat")
+        await self.dispatch("business_message", chat_id=3, message_id=3, text="scoped")
+        self.seed_legacy(4, "private only")
+        self.assertIsNone(self.repo.messages.for_event(4, CID, -100, private=False))
+        await self.dispatch("deleted_business_messages", message_ids=[1, 2, 3])
+        self.bot.send_message.assert_not_awaited()
+        self.assertEqual(self.repo.settings.storage(CID), 5)
+
+    async def test_legacy_media_and_cleared_chats(self):
+        self.seed_legacy(1, "a < b & c", photo=True)
+        await self.dispatch("deleted_business_messages", message_ids=[1], username="Alex_1")
+        caption = self.bot.send_photo.await_args.kwargs["caption"]
+        self.assertIn("a &lt; b &amp; c", caption)
+        self.assertIn('href="https://t.me/Alex_1"', caption)
+        self.seed_legacy(2, "cleared")
+        await self.click("block:2")
+        await self.click("include:2")
+        self.repo = self.open_repo()
+        await self.dispatch("edited_business_message", message_id=2, text="edit")
+        await self.dispatch("deleted_business_messages", message_ids=[2])
+        self.bot.send_message.assert_not_awaited()
+
+    def test_existing_chat_preferences_survive_upgrade(self):
+        chat = self.repo.settings.chat(CID, 2, create=True)
+        chat.excluded = True
+        self.repo.settings.save(chat)
+        chat = self.repo.settings.chat(CID, 3, create=True)
+        chat.deletions = False
+        self.repo.settings.save(chat)
+        with self.engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE chat_settings DROP COLUMN legacy_cleared")
+        self.open_repo()
+        repo = self.open_repo()
+        self.assertTrue(repo.settings.chat(CID, 2).legacy_cleared)
+        self.assertFalse(repo.settings.chat(CID, 3).legacy_cleared)
+        self.assertFalse(repo.settings.chat(CID, 3).deletions)

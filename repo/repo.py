@@ -22,6 +22,13 @@ class Repo:
         migrate_chats = not inspect(self.engine).has_table("chat_settings")
         Base.metadata.create_all(self.engine)
         with self.engine.begin() as connection:
+            chat_columns = {c["name"] for c in inspect(connection).get_columns("chat_settings")}
+            if "legacy_cleared" not in chat_columns:
+                connection.exec_driver_sql(
+                    "ALTER TABLE chat_settings ADD COLUMN legacy_cleared BOOLEAN NOT NULL DEFAULT 0"
+                )
+                connection.execute(update(ChatSettings).where(ChatSettings.excluded.is_(True))
+                                   .values(legacy_cleared=True))
             columns = {c["name"] for c in inspect(connection).get_columns("messages")}
             for name in ("chat_id", "stored_at", "sent_at", "reply_id", "rich_content"):
                 if name not in columns:

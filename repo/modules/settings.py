@@ -25,6 +25,7 @@ class ChatSettings(Base):
     profile = Column(Text)
     last_seen = Column(BigInteger, default=0)
     excluded = Column(Boolean, nullable=False, default=False)
+    legacy_cleared = Column(Boolean, nullable=False, default=False, server_default="0")
     edits = Column(Boolean, nullable=False, default=True)
     deletions = Column(Boolean, nullable=False, default=True)
     incoming = Column(Boolean, nullable=False, default=False)
@@ -98,7 +99,7 @@ class SettingsRepo:
             query = update(ChatSettings).where(ChatSettings.connection_id == cid)
             if chat_id is not None:
                 query = query.where(ChatSettings.chat_id == chat_id)
-            s.execute(query.values(label=None, profile=None, last_seen=0))
+            s.execute(query.values(label=None, profile=None, last_seen=0, legacy_cleared=True))
 
     def expire(self, cid=None):
         with self.sessions.begin() as s:

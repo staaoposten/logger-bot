@@ -74,6 +74,19 @@ class MessagesRepo(BaseRepo):
                 connection_id=connection_id, chat_id=chat_id, message_id=message_id
             ))
 
+    def for_event(self, message_id: int, connection_id: str, chat_id: int, *, private: bool) -> MessageData | None:
+        message = self.get(message_id, connection_id, chat_id)
+        if message is not None or not private or message_id <= 0:
+            return message
+
+        with self._s.begin() as s:
+            matches = s.scalars(select(MessageData).filter_by(
+                connection_id=connection_id, message_id=message_id
+            ).limit(2)).all()
+            if len(matches) == 1 and matches[0].chat_id is None:
+                return matches[0]
+        return None
+
     def update(self, message: MessageData) -> None:
         with self._s.begin() as s:
             s.add(message)

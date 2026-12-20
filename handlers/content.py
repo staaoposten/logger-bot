@@ -12,6 +12,15 @@ EDITABLE = (ContentType.TEXT, *CAPTION_MEDIA, *STRUCTURED)
 RICH_MEDIA = {"photo", "video", "animation", "voice_note", "document", "audio"}
 
 
+def saved_text(message, cipher):
+    if not message.message:
+        return ""
+    text = cipher.decrypt(message.message)
+    if message.chat_id is None and message.is_media:
+        return html.escape(text, quote=False)
+    return text
+
+
 def rich_text(node):
     if isinstance(node, str):
         return node

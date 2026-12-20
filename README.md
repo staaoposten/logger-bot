@@ -21,6 +21,10 @@ profile changes separately for each chat. Profile checks compare the sender's na
 and accessible profile photo on incoming messages. The first check establishes the baseline.
 Telegram may limit which photos the bot can see.
 
+Sender names in alerts link to the sender’s Telegram username when available. Otherwise the bot
+uses an [ID mention](https://core.telegram.org/bots/api#formatting-options), which Telegram may
+restrict depending on the sender’s privacy settings and prior interactions with the bot.
+
 Edit alerts strike out removed words and bold additions. Context shows the original UTC timestamp,
 elapsed time and a short preview of the message being replied to, when it is still stored in that
 chat. Long alerts may be split into plain text. Statistics use UTC calendar days, start when the
@@ -54,7 +58,14 @@ timestamps, reply IDs, message types, counts and preferences are stored as metad
 The bot creates its settings and activity tables and adds missing message columns and indexes
 on startup. The database user needs permission to create tables and indexes and alter tables.
 Older messages without timestamps age from the upgrade date. Chats with known IDs appear
-by ID until the next incoming message. Rows without chat IDs cannot be matched to alerts.
+by ID until the next incoming message.
+
+Keep the same database volume and business connection across upgrades. When a private message is
+edited or deleted, the bot first checks the exact chat. For older rows without a chat ID, it uses
+[Telegram’s account-wide private message IDs](https://core.telegram.org/api/updates) to find a
+single matching row on that connection. Ambiguous matches are skipped. Clearing or excluding
+a chat disables this recovery for that chat. Use `/clear` to remove all unassigned rows along
+with the rest of the history. Previously missed deletion events cannot be replayed.
 
 Docker builds compile the locales automatically. For a local checkout with the dependencies
 installed, run `pybabel compile -d locales` before starting the bot. Run the tests with

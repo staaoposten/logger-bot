@@ -18,9 +18,14 @@ def preview(text, limit):
     return html.escape(value, quote=False)
 
 
-def author(chat):
-    name = html.escape(chat.full_name or str(chat.id))
-    return f'<a href="tg://user?id={chat.id}">{name}</a>'
+def author(chat, sender=None):
+    username = chat.username
+    if not username and sender and sender.id == chat.id:
+        username = sender.username
+    target = f"https://t.me/{username}" if username else f"tg://user?id={chat.id}"
+    name = chat.full_name or (f"@{username}" if username else str(chat.id))
+    name = " ".join(name.splitlines())
+    return f'<a href="{html.escape(target)}">{html.escape(name)}</a>'
 
 
 def versions(old, new, highlight):
@@ -76,6 +81,8 @@ async def deliver_text(bot, owner, text):
     if len(text) <= 4000:
         await bot.send_message(chat_id=owner, text=text)
         return
-    value = plain(text.replace("<blockquote expandable>", "\n").replace("</blockquote>", "\n"))
+    header, _, body = text.partition("\n")
+    await bot.send_message(chat_id=owner, text=header)
+    value = plain(body.replace("<blockquote expandable>", "\n").replace("</blockquote>", "\n"))
     for start in range(0, len(value), 3900):
         await bot.send_message(chat_id=owner, text=value[start:start + 3900], parse_mode=None)
