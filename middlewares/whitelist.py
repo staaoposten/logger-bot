@@ -28,6 +28,8 @@ class WhitelistMiddleware(BaseMiddleware):
 
         if event.business_connection:
             user = event.business_connection.user
+        elif event.callback_query:
+            user = event.callback_query.from_user
         elif event.message:
             user = event.message.from_user
         else:

@@ -1,9 +1,13 @@
-from sqlalchemy import create_engine, inspect
+from time import time
+
+from sqlalchemy import create_engine, inspect, insert, select, update
+from sqlalchemy.schema import CreateColumn
 from sqlalchemy.orm import sessionmaker
 
 from repo.modules.base import Base
-from repo.modules.messages import MessagesRepo, message_key
-from repo.modules.users import UsersRepo
+from repo.modules.messages import MessageData, MessagesRepo, message_key
+from repo.modules.settings import ChatSettings, SettingsRepo
+from repo.modules.users import UserData, UsersRepo
 
 
 class Repo:
@@ -15,12 +19,26 @@ class Repo:
         self._init_schema()
 
     def _init_schema(self) -> None:
+        migrate_chats = not inspect(self.engine).has_table("chat_settings")
         Base.metadata.create_all(self.engine)
         with self.engine.begin() as connection:
-            columns = inspect(connection).get_columns("messages")
-            if not any(column["name"] == "chat_id" for column in columns):
-                connection.exec_driver_sql("ALTER TABLE messages ADD COLUMN chat_id BIGINT")
+            columns = {c["name"] for c in inspect(connection).get_columns("messages")}
+            for name in ("chat_id", "stored_at", "sent_at", "reply_id", "rich_content"):
+                if name not in columns:
+                    column = CreateColumn(MessageData.__table__.c[name]).compile(dialect=connection.dialect)
+                    connection.exec_driver_sql(f"ALTER TABLE messages ADD COLUMN {column}")
+            connection.execute(update(MessageData).where(MessageData.stored_at.is_(None))
+                               .values(stored_at=int(time())))
             message_key.create(connection, checkfirst=True)
+            if migrate_chats:
+                chats = (select(MessageData.connection_id, MessageData.chat_id)
+                         .join(UserData, MessageData.connection_id == UserData.connection_id)
+                         .where(MessageData.chat_id.is_not(None)).distinct())
+                connection.execute(insert(ChatSettings).from_select(["connection_id", "chat_id"], chats))
+
+    @property
+    def settings(self) -> SettingsRepo:
+        return SettingsRepo(self._Session)
 
     @property
     def users(self) -> UsersRepo:

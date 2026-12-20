@@ -1,14 +1,14 @@
 # Translations template for PROJECT.
-# Copyright (C) 2025 ORGANIZATION
+# Copyright (C) 2026 ORGANIZATION
 # This file is distributed under the same license as the PROJECT project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2025.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-01-12 19:15+0100\n"
+"POT-Creation-Date: 2026-12-20 12:25+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,52 +17,268 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: main.py:51
-msgid "⚠ All your data was cleared because of disconnecting"
+#: main.py:55
+msgid "Disconnected. Your saved data has been cleared."
 msgstr ""
 
-#: main.py:67 main.py:80
-msgid ""
-"Hello, <b><a href='tg://user?id={user_id}'>{name}</a></b>!\n"
-"I will help you to log editing and deleting messages done by another "
-"users!\n"
-"\n"
-"<a href='https://github.com/staaoposten/logger-bot'>Source "
-"code</a>"
-msgstr ""
-
-#: handlers/deleting.py:36
-msgid ""
-"<b>🗑 Deletion noticed!</b>\n"
-"\n"
-"Message by <b><a href='{user_link}'>{name}</a></b>:<blockquote "
-"expandable>{msg}</blockquote>"
-msgstr ""
-
-#: handlers/deleting.py:72 handlers/deleting.py:130
-msgid ""
-"<b>🗑 Deletion noticed!</b>\n"
-"\n"
-"Message by <b><a href='{user_link}'>{name}</a></b>:"
-msgstr ""
-
-#: handlers/deleting.py:99
+#: handlers/deleting.py:53
 msgid "<b>Voice message can't be sent because of your privacy settings!</b>"
 msgstr ""
 
-#: handlers/edit.py:53 handlers/edit.py:89
-msgid ""
-"<b>✏ Editing noticed!</b>\n"
-"\n"
-"Old message by <b><a href='{user_link}'>{name}</a></b>:<blockquote "
-"expandable>{old_msg}</blockquote>\n"
-"New message:<blockquote expandable>{new_msg}</blockquote>"
+#: handlers/deleting.py:67
+msgid "Message deleted"
 msgstr ""
 
-#: handlers/receive.py:32
+#: handlers/edit.py:43
+msgid "Message edited"
+msgstr ""
+
+#: handlers/edit.py:46
+msgid "Before"
+msgstr ""
+
+#: handlers/edit.py:47
+msgid "After"
+msgstr ""
+
+#: handlers/formatting.py:54
+msgid "Sent {time}"
+msgstr ""
+
+#: handlers/formatting.py:59
+msgid "Reply to {text}"
+msgstr ""
+
+#: handlers/menu.py:19
+msgid "Connect this bot in Telegram Business settings, then open /menu."
+msgstr ""
+
+#: handlers/menu.py:23
+msgid "On"
+msgstr ""
+
+#: handlers/menu.py:23
+msgid "Off"
+msgstr ""
+
+#: handlers/menu.py:28
+msgid "Forever"
+msgstr ""
+
+#: handlers/menu.py:30
+msgid "24 hours"
+msgstr ""
+
+#: handlers/menu.py:31
+msgid "{days} days"
+msgstr ""
+
+#: handlers/menu.py:69
+msgid "Paused"
+msgstr ""
+
+#: handlers/menu.py:69
+msgid "Active"
+msgstr ""
+
+#: handlers/menu.py:70
+msgid "Choose a chat to change its alerts."
+msgstr ""
+
+#: handlers/menu.py:71 handlers/menu.py:82 handlers/menu.py:139
+msgid "Chats"
+msgstr ""
+
+#: handlers/menu.py:71 handlers/menu.py:136 handlers/menu.py:147
+msgid "Statistics"
+msgstr ""
+
+#: handlers/menu.py:72
+msgid "Highlight edits"
+msgstr ""
+
+#: handlers/menu.py:73
+msgid "Time and reply context"
+msgstr ""
+
+#: handlers/menu.py:74 handlers/menu.py:164
+msgid "Privacy and storage"
+msgstr ""
+
+#: handlers/menu.py:75
+msgid "Source code"
+msgstr ""
+
+#: handlers/menu.py:82
+msgid "Select a chat or use /chat with its numeric ID."
+msgstr ""
+
+#: handlers/menu.py:84
+msgid "New chats appear after the first incoming message."
+msgstr ""
+
+#: handlers/menu.py:88 handlers/menu.py:127
+msgid "Excluded"
+msgstr ""
+
+#: handlers/menu.py:120
+msgid "Delete this chat’s saved messages, profile and statistics?"
+msgstr ""
+
+#: handlers/menu.py:122
+msgid "Logging will stop until you include it again."
+msgstr ""
+
+#: handlers/menu.py:124 handlers/menu.py:189
+msgid "Confirm"
+msgstr ""
+
+#: handlers/menu.py:125 handlers/menu.py:177 handlers/menu.py:185
+#: handlers/menu.py:190
+msgid "Cancel"
+msgstr ""
+
+#: handlers/menu.py:128
+msgid "Include chat"
+msgstr ""
+
+#: handlers/menu.py:130
+msgid "Muting alerts keeps logging enabled."
+msgstr ""
+
+#: handlers/menu.py:132
+msgid "Profile checks start with the next incoming message."
+msgstr ""
+
+#: handlers/menu.py:133 handlers/menu.py:157
+msgid "Edits"
+msgstr ""
+
+#: handlers/menu.py:133 handlers/menu.py:157
+msgid "Deletions"
+msgstr ""
+
+#: handlers/menu.py:134
+msgid "New messages"
+msgstr ""
+
+#: handlers/menu.py:134
+msgid "Profile changes"
+msgstr ""
+
+#: handlers/menu.py:137
+msgid "Clear chat"
+msgstr ""
+
+#: handlers/menu.py:138
+msgid "Exclude chat"
+msgstr ""
+
+#: handlers/menu.py:154
+msgid "Today"
+msgstr ""
+
+#: handlers/menu.py:154
+msgid "7 days"
+msgstr ""
+
+#: handlers/menu.py:154
+msgid "30 days"
+msgstr ""
+
+#: handlers/menu.py:154
+msgid "All time"
+msgstr ""
+
+#: handlers/menu.py:157
+msgid "Received"
+msgstr ""
+
+#: handlers/menu.py:157
+msgid "Media"
+msgstr ""
+
+#: handlers/menu.py:161
+msgid "Chat settings"
+msgstr ""
+
+#: handlers/menu.py:165
+msgid "Stored messages · {count}"
+msgstr ""
+
+#: handlers/menu.py:166 handlers/menu.py:169
+msgid "Retention"
+msgstr ""
+
+#: handlers/menu.py:167
+msgid "Pausing skips new activity. Expiration still runs."
+msgstr ""
+
+#: handlers/menu.py:168
+msgid "Resume logging"
+msgstr ""
+
+#: handlers/menu.py:168
+msgid "Pause logging"
+msgstr ""
+
+#: handlers/menu.py:170
+msgid "Chat exclusions"
+msgstr ""
+
+#: handlers/menu.py:171
+msgid "Clear history"
+msgstr ""
+
+#: handlers/menu.py:174
 msgid ""
-"An error has occurred! Please add the bot to your profile again!\n"
-"\n"
-"<i>via</i> @{bot_username}"
+"Choose how long to keep messages and inactive profiles. Statistics stay "
+"until cleared."
+msgstr ""
+
+#: handlers/menu.py:183
+msgid "Older data will be removed immediately. Apply this setting?"
+msgstr ""
+
+#: handlers/menu.py:184
+msgid "Apply"
+msgstr ""
+
+#: handlers/menu.py:188
+msgid ""
+"Delete all saved messages, profiles and statistics? Settings and existing"
+" Telegram alerts will stay."
+msgstr ""
+
+#: handlers/menu.py:195
+msgid "Menu"
+msgstr ""
+
+#: handlers/menu.py:219
+msgid "Use /chat followed by a numeric chat ID."
+msgstr ""
+
+#: handlers/menu.py:234 handlers/menu.py:239
+msgid "Open /menu again."
+msgstr ""
+
+#: handlers/receive.py:46
+msgid "Name"
+msgstr ""
+
+#: handlers/receive.py:46
+msgid "Username"
+msgstr ""
+
+#: handlers/receive.py:51
+msgid "Profile photo changed"
+msgstr ""
+
+#: handlers/receive.py:94
+msgid "Profile changed"
+msgstr ""
+
+#: handlers/receive.py:98
+msgid "New message"
 msgstr ""
 

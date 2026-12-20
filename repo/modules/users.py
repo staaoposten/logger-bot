@@ -1,7 +1,7 @@
-from sqlalchemy import BigInteger, Column, String, delete, select
+from sqlalchemy import BigInteger, Column, String, select
 
 from repo.modules.base import Base, BaseRepo
-from repo.modules.messages import MessageData
+from repo.modules.settings import clear_connection
 
 
 class UserData(Base):
@@ -29,7 +29,7 @@ class UsersRepo(BaseRepo):
                 s.add(user)
                 return True
             if current.connection_id != user.connection_id:
-                s.execute(delete(MessageData).where(MessageData.connection_id == current.connection_id))
+                clear_connection(s, current.connection_id)
                 current.connection_id = user.connection_id
             return False
 
@@ -38,6 +38,6 @@ class UsersRepo(BaseRepo):
             user = s.get(UserData, user_id)
             if user is None or user.connection_id != connection_id:
                 return False
-            s.execute(delete(MessageData).where(MessageData.connection_id == connection_id))
+            clear_connection(s, connection_id)
             s.delete(user)
             return True

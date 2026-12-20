@@ -7,87 +7,285 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-01-12 19:15+0100\n"
+"POT-Creation-Date: 2026-12-20 12:25+0200\n"
 "PO-Revision-Date: 2025-01-12 19:17+0100\n"
 "Last-Translator: \n"
-"Language-Team: uk <LL@li.org>\n"
 "Language: uk\n"
+"Language-Team: uk <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "Generated-By: Babel 2.13.1\n"
-"X-Generator: Poedit 3.5\n"
 
-#: main.py:51
-msgid "⚠ All your data was cleared because of disconnecting"
-msgstr "⚠ Всі ваші дані було видалено через відключення"
+#: main.py:55
+msgid "Disconnected. Your saved data has been cleared."
+msgstr "Бота відключено. Збережені дані видалено."
 
-#: main.py:67 main.py:80
-msgid ""
-"Hello, <b><a href='tg://user?id={user_id}'>{name}</a></b>!\n"
-"I will help you to log editing and deleting messages done by another "
-"users!\n"
-"\n"
-"<a href='https://github.com/staaoposten/logger-bot'>Source "
-"code</a>"
-msgstr ""
-"Привіт, <b><a href='tg://user?id={user_id}'>{name}</a></b>!\n"
-"Я допоможу вам реєструвати редагування та видалення повідомлень, "
-"зроблених іншими користувачами!\n"
-"\n"
-"<a href='https://github.com/staaoposten/logger-bot'>Source "
-"code</a>"
-
-#: handlers/deleting.py:36
-msgid ""
-"<b>🗑 Deletion noticed!</b>\n"
-"\n"
-"Message by <b><a href='{user_link}'>{name}</a></b>:<blockquote "
-"expandable>{msg}</blockquote>"
-msgstr ""
-"<b>🗑 Помічено видалення!</b>\n"
-"\n"
-"Повідомлення від <b><a href='{user_link}'>{name}</a></b>:<blockquote "
-"expandable>{msg}</blockquote>"
-
-#: handlers/deleting.py:72 handlers/deleting.py:130
-msgid ""
-"<b>🗑 Deletion noticed!</b>\n"
-"\n"
-"Message by <b><a href='{user_link}'>{name}</a></b>:"
-msgstr ""
-"<b>🗑 Помічено видалення!</b>\n"
-"\n"
-"Повідомлення від <b><a href='{user_link}'>{name}</a></b>:"
-
-#: handlers/deleting.py:99
+#: handlers/deleting.py:53
 msgid "<b>Voice message can't be sent because of your privacy settings!</b>"
 msgstr ""
 "<b>Голосове повідомлення не може бути надіслано через ваші налаштування "
 "конфіденційності!</b>"
 
-#: handlers/edit.py:53 handlers/edit.py:89
-msgid ""
-"<b>✏ Editing noticed!</b>\n"
-"\n"
-"Old message by <b><a href='{user_link}'>{name}</a></b>:<blockquote "
-"expandable>{old_msg}</blockquote>\n"
-"New message:<blockquote expandable>{new_msg}</blockquote>"
-msgstr ""
-"<b>✏ Помічено редагування!</b>\n"
-"\n"
-"Старе повідомлення від <b><a href='{user_link}'>{name}</a></b>:"
-"<blockquote expandable>{old_msg}</blockquote>\n"
-"Нове повідомлення:<blockquote expandable>{new_msg}</blockquote>"
+#: handlers/deleting.py:67
+msgid "Message deleted"
+msgstr "Повідомлення видалено"
 
-#: handlers/receive.py:32
+#: handlers/edit.py:43
+msgid "Message edited"
+msgstr "Повідомлення змінено"
+
+#: handlers/edit.py:46
+msgid "Before"
+msgstr "Було"
+
+#: handlers/edit.py:47
+msgid "After"
+msgstr "Стало"
+
+#: handlers/formatting.py:54
+msgid "Sent {time}"
+msgstr "Надіслано {time}"
+
+#: handlers/formatting.py:59
+msgid "Reply to {text}"
+msgstr "У відповідь на «{text}»"
+
+#: handlers/menu.py:19
+msgid "Connect this bot in Telegram Business settings, then open /menu."
+msgstr "Підключіть бота в налаштуваннях Telegram Business і відкрийте /menu."
+
+#: handlers/menu.py:23
+msgid "On"
+msgstr "Увімк."
+
+#: handlers/menu.py:23
+msgid "Off"
+msgstr "Вимк."
+
+#: handlers/menu.py:28
+msgid "Forever"
+msgstr "Безстроково"
+
+#: handlers/menu.py:30
+msgid "24 hours"
+msgstr "24 години"
+
+#: handlers/menu.py:31
+msgid "{days} days"
+msgstr "{days} днів"
+
+#: handlers/menu.py:69
+msgid "Paused"
+msgstr "На паузі"
+
+#: handlers/menu.py:69
+msgid "Active"
+msgstr "Активний"
+
+#: handlers/menu.py:70
+msgid "Choose a chat to change its alerts."
+msgstr "Виберіть чат, щоб налаштувати сповіщення."
+
+#: handlers/menu.py:71 handlers/menu.py:82 handlers/menu.py:139
+msgid "Chats"
+msgstr "Чати"
+
+#: handlers/menu.py:71 handlers/menu.py:136 handlers/menu.py:147
+msgid "Statistics"
+msgstr "Статистика"
+
+#: handlers/menu.py:72
+msgid "Highlight edits"
+msgstr "Виділяти зміни"
+
+#: handlers/menu.py:73
+msgid "Time and reply context"
+msgstr "Час і контекст відповіді"
+
+#: handlers/menu.py:74 handlers/menu.py:164
+msgid "Privacy and storage"
+msgstr "Конфіденційність і зберігання"
+
+#: handlers/menu.py:75
+msgid "Source code"
+msgstr "Вихідний код"
+
+#: handlers/menu.py:82
+msgid "Select a chat or use /chat with its numeric ID."
+msgstr "Виберіть чат або надішліть /chat із числовим ID чату."
+
+#: handlers/menu.py:84
+msgid "New chats appear after the first incoming message."
+msgstr "Нові чати з’являться після першого вхідного повідомлення."
+
+#: handlers/menu.py:88 handlers/menu.py:127
+msgid "Excluded"
+msgstr "Виключено"
+
+#: handlers/menu.py:120
+msgid "Delete this chat’s saved messages, profile and statistics?"
+msgstr "Видалити збережені повідомлення, профіль і статистику цього чату?"
+
+#: handlers/menu.py:122
+msgid "Logging will stop until you include it again."
+msgstr "Запис зупиниться, доки ви не повернете чат."
+
+#: handlers/menu.py:124 handlers/menu.py:189
+msgid "Confirm"
+msgstr "Підтвердити"
+
+#: handlers/menu.py:125 handlers/menu.py:177 handlers/menu.py:185
+#: handlers/menu.py:190
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: handlers/menu.py:128
+msgid "Include chat"
+msgstr "Повернути чат"
+
+#: handlers/menu.py:130
+msgid "Muting alerts keeps logging enabled."
+msgstr "Вимкнення сповіщень не зупиняє запис."
+
+#: handlers/menu.py:132
+msgid "Profile checks start with the next incoming message."
+msgstr "Перевірка профілю почнеться з наступного вхідного повідомлення."
+
+#: handlers/menu.py:133 handlers/menu.py:157
+msgid "Edits"
+msgstr "Редагування"
+
+#: handlers/menu.py:133 handlers/menu.py:157
+msgid "Deletions"
+msgstr "Видалення"
+
+#: handlers/menu.py:134
+msgid "New messages"
+msgstr "Нові повідомлення"
+
+#: handlers/menu.py:134
+msgid "Profile changes"
+msgstr "Зміни профілю"
+
+#: handlers/menu.py:137
+msgid "Clear chat"
+msgstr "Очистити чат"
+
+#: handlers/menu.py:138
+msgid "Exclude chat"
+msgstr "Виключити чат"
+
+#: handlers/menu.py:154
+msgid "Today"
+msgstr "Сьогодні"
+
+#: handlers/menu.py:154
+msgid "7 days"
+msgstr "7 днів"
+
+#: handlers/menu.py:154
+msgid "30 days"
+msgstr "30 днів"
+
+#: handlers/menu.py:154
+msgid "All time"
+msgstr "Весь час"
+
+#: handlers/menu.py:157
+msgid "Received"
+msgstr "Отримано"
+
+#: handlers/menu.py:157
+msgid "Media"
+msgstr "Медіа"
+
+#: handlers/menu.py:161
+msgid "Chat settings"
+msgstr "Налаштування чату"
+
+#: handlers/menu.py:165
+msgid "Stored messages · {count}"
+msgstr "Збережено повідомлень · {count}"
+
+#: handlers/menu.py:166 handlers/menu.py:169
+msgid "Retention"
+msgstr "Термін зберігання"
+
+#: handlers/menu.py:167
+msgid "Pausing skips new activity. Expiration still runs."
+msgstr "Під час паузи нові події пропускаються. Термін зберігання продовжує діяти."
+
+#: handlers/menu.py:168
+msgid "Resume logging"
+msgstr "Відновити запис"
+
+#: handlers/menu.py:168
+msgid "Pause logging"
+msgstr "Призупинити запис"
+
+#: handlers/menu.py:170
+msgid "Chat exclusions"
+msgstr "Винятки для чатів"
+
+#: handlers/menu.py:171
+msgid "Clear history"
+msgstr "Очистити історію"
+
+#: handlers/menu.py:174
 msgid ""
-"An error has occurred! Please add the bot to your profile again!\n"
-"\n"
-"<i>via</i> @{bot_username}"
+"Choose how long to keep messages and inactive profiles. Statistics stay "
+"until cleared."
 msgstr ""
-"Виникла помилка! Будь ласка, додайте бота до свого профілю ще раз!\n"
-"\n"
-"<i>via</i> @{bot_username}"
+"Виберіть термін зберігання повідомлень і неактивних профілів. Статистика "
+"зберігається до очищення."
+
+#: handlers/menu.py:183
+msgid "Older data will be removed immediately. Apply this setting?"
+msgstr "Старіші дані буде видалено одразу. Застосувати налаштування?"
+
+#: handlers/menu.py:184
+msgid "Apply"
+msgstr "Застосувати"
+
+#: handlers/menu.py:188
+msgid ""
+"Delete all saved messages, profiles and statistics? Settings and existing"
+" Telegram alerts will stay."
+msgstr ""
+"Видалити всі збережені повідомлення, профілі та статистику? Налаштування "
+"й надіслані сповіщення в Telegram залишаться."
+
+#: handlers/menu.py:195
+msgid "Menu"
+msgstr "Меню"
+
+#: handlers/menu.py:219
+msgid "Use /chat followed by a numeric chat ID."
+msgstr "Надішліть /chat та числовий ID чату через пробіл."
+
+#: handlers/menu.py:234 handlers/menu.py:239
+msgid "Open /menu again."
+msgstr "Відкрийте /menu знову."
+
+#: handlers/receive.py:46
+msgid "Name"
+msgstr "Ім’я"
+
+#: handlers/receive.py:46
+msgid "Username"
+msgstr "Ім’я користувача"
+
+#: handlers/receive.py:51
+msgid "Profile photo changed"
+msgstr "Фото профілю змінилося"
+
+#: handlers/receive.py:94
+msgid "Profile changed"
+msgstr "Профіль змінився"
+
+#: handlers/receive.py:98
+msgid "New message"
+msgstr "Нове повідомлення"

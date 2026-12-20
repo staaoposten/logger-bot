@@ -1,19 +1,19 @@
 import asyncio
-import html
 import logging
+from contextlib import suppress
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.telegram import TelegramAPIServer
-from aiogram.enums import ParseMode, ContentType
+from aiogram.enums import ParseMode
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.exceptions import TelegramForbiddenError
 from aiogram.filters import ExceptionTypeFilter
-from aiogram.types import BusinessConnection, Message, BotCommand, ErrorEvent, User
+from aiogram.types import BusinessConnection, BotCommand, ErrorEvent
 from aiogram.utils.i18n import gettext as _, I18n, SimpleI18nMiddleware
 
 from middlewares.whitelist import WhitelistMiddleware
-from filters.ContentTypeFilter import ContentTypeFilter
+from handlers.menu import menu_route, open_menu
 from handlers.deleting import message_delete_route
 from handlers.edit import message_edit_route
 from handlers.receive import message_receive_route
@@ -33,7 +33,7 @@ dp.update.outer_middleware(WhitelistMiddleware())
 dp.update.middleware(SimpleI18nMiddleware(i18n=i18n))
 dp.update.middleware(UsersMiddleware())
 
-dp.include_routers(message_receive_route, message_edit_route, message_delete_route)
+dp.include_routers(menu_route, message_receive_route, message_edit_route, message_delete_route)
 
 repo = Repo(
     username=config.DATABASE.username,
@@ -52,30 +52,21 @@ async def connection_handler(bc: BusinessConnection, bot: Bot) -> None:
 
     if not bc.is_enabled:
         if repo.users.disconnect(bc.user.id, connection_id):
-            await bot.send_message(chat_id=bc.user.id, text=_("⚠ All your data was cleared because of disconnecting"))
+            await bot.send_message(chat_id=bc.user.id, text=_("Disconnected. Your saved data has been cleared."))
         return
 
     user = UserData(id=bc.user.id, connection_id=connection_id, language=bc.user.language_code)
     if repo.users.add(user):
-        await send_welcome(bc.user, bot)
+        await open_menu(bot, repo, bc.user.id)
 
 
-@dp.message(ContentTypeFilter(ContentType.TEXT))
-async def welcome_message(msg: Message, bot: Bot) -> None:
-    if msg.from_user:
-        await send_welcome(msg.from_user, bot)
-
-
-async def send_welcome(user: User, bot: Bot) -> None:
-    text = _("Hello, <b><a href='tg://user?id={user_id}'>{name}</a></b>!"
-             "\nI will help you to log editing and deleting messages done by another users!"
-             "\n\n<a href='https://github.com/staaoposten/logger-bot'>Source code</a>").format(
-        name=html.escape(user.full_name),
-        user_id=user.id)
-
-    await bot.send_photo(chat_id=user.id,
-                         caption=text,
-                         photo="https://omeba-work.com/screenshoot/fc36db79d525fb040fbad9c8039c8dca.jpg")
+async def expire_messages():
+    while True:
+        try:
+            await asyncio.to_thread(repo.settings.expire)
+        except Exception:
+            logging.exception("Could not expire messages")
+        await asyncio.sleep(3600)
 
 
 @dp.error(ExceptionTypeFilter(TelegramForbiddenError))
@@ -100,26 +91,23 @@ async def main() -> None:
         session=session
     )
 
-    await bot.set_my_commands(
-        commands=[
-            BotCommand(command="start", description="Short information about bot capabilities"),
-        ],
-        language_code="en"
-    )
-    await bot.set_my_commands(
-        commands=[
-            BotCommand(command="start", description="Краткая информация о возможностях бота")
-        ],
-        language_code="ru"
-    )
-    await bot.set_my_commands(
-        commands=[
-            BotCommand(command="start", description="Швидка довідка о можливостях бота")
-        ],
-        language_code="uk"
-    )
+    for locale, titles in (
+        (None, ("Open menu", "Chat notifications", "Statistics", "Privacy and storage")),
+        ("en", ("Open menu", "Chat notifications", "Statistics", "Privacy and storage")),
+        ("ru", ("Открыть меню", "Уведомления чатов", "Статистика", "Конфиденциальность и хранение")),
+        ("uk", ("Відкрити меню", "Сповіщення чатів", "Статистика", "Конфіденційність і зберігання")),
+    ):
+        commands = [BotCommand(command=cmd, description=title)
+                    for cmd, title in zip(("menu", "chats", "stats", "privacy"), titles)]
+        await bot.set_my_commands(commands=commands, language_code=locale)
 
-    await dp.start_polling(bot)
+    cleanup = asyncio.create_task(expire_messages())
+    try:
+        await dp.start_polling(bot)
+    finally:
+        cleanup.cancel()
+        with suppress(asyncio.CancelledError):
+            await cleanup
 
 
 if __name__ == "__main__":

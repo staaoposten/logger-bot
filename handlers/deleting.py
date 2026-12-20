@@ -1,5 +1,4 @@
 import asyncio
-import html
 import logging
 
 from aiogram import Router, Bot
@@ -9,6 +8,8 @@ from aiogram.types import BusinessMessagesDeleted
 from aiogram.utils.i18n import gettext as _
 from cryptography.fernet import InvalidToken
 
+from handlers.content import replay_rich
+from handlers.formatting import author, context, deliver_text, expired, quote
 from handlers.media import send_media
 from repo import Repo
 from repo.modules.messages import MessageData
@@ -19,9 +20,18 @@ message_delete_route = Router()
 
 
 async def send_deleted(bot: Bot, user: UserData, message: MessageData, cipher: TextEncryptor, header: str) -> None:
-    text = header
-    if message.message is not None:
-        text += f"<blockquote expandable>{cipher.decrypt(message.message)}</blockquote>"
+    if message.rich_content:
+        try:
+            rich = replay_rich(cipher.decrypt(message.rich_content))
+            await bot.send_message(chat_id=user.id, text=header)
+            await bot.send_rich_message(chat_id=user.id, rich_message=rich)
+            return
+        except (ValueError, TelegramBadRequest, InvalidToken):
+            logging.warning("Using the text preview for a rich message")
+    text = header + quote(cipher.decrypt(message.message) if message.message else "")
+    if message.is_media and len(text) > 1024:
+        await deliver_text(bot, user.id, text)
+        text = None
 
     if message.is_sticker or message.media_type == ContentType.VIDEO_NOTE:
         notice = await bot.send_message(chat_id=user.id, text=text)
@@ -37,13 +47,13 @@ async def send_deleted(bot: Bot, user: UserData, message: MessageData, cipher: T
         except TelegramBadRequest:
             if message.media_type != ContentType.VOICE:
                 raise
-            notice = await bot.send_message(chat_id=user.id, text=text)
+            notice = await bot.send_message(chat_id=user.id, text=text or header)
             await bot.send_message(
                 chat_id=user.id, reply_to_message_id=notice.message_id,
                 text=_("<b>Voice message can't be sent because of your privacy settings!</b>", locale=user.language)
             )
     else:
-        await bot.send_message(chat_id=user.id, text=text)
+        await deliver_text(bot, user.id, text)
 
 
 @message_delete_route.deleted_business_messages()
@@ -54,17 +64,24 @@ async def messages_deleted(bdm: BusinessMessagesDeleted, bot: Bot, repo: Repo) -
         return
 
     chat = bdm.chat
-    user_link = f"https://t.me/{chat.username}" if chat.username else f"tg://user?id={chat.id}"
-    header = _("<b>🗑 Deletion noticed!</b>"
-               "\n\nMessage by <b><a href='{user_link}'>{name}</a></b>:",
-               locale=user.language).format(user_link=user_link, name=html.escape(chat.full_name or str(chat.id)))
+    header = "<b>" + _("Message deleted", locale=user.language) + "</b> · " + author(chat)
     cipher = TextEncryptor(key=bdm.business_connection_id)
     for message_id in bdm.message_ids:
-        message = repo.messages.get(message_id=message_id, connection_id=connection_id, chat_id=chat.id)
+        message = repo.messages.get(message_id, connection_id, chat.id)
         if message is None:
             continue
+        active = repo.settings.active(connection_id, chat.id)
+        if not active:
+            return
+        prefs, settings = active
+        if expired(message, prefs):
+            continue
+        if not settings.deletions:
+            repo.messages.delete(message)
+            continue
         try:
-            await send_deleted(bot, user, message, cipher, header)
+            details = context(repo, message, prefs, cipher, user.language)
+            await send_deleted(bot, user, message, cipher, header + details)
         except (TelegramBadRequest, InvalidToken):
             logging.warning("Could not send deletion notification for message %s", message_id)
             continue

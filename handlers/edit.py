@@ -1,6 +1,3 @@
-import html
-import logging
-
 from aiogram import Router, Bot
 from aiogram.enums import ContentType
 from aiogram.types import Message
@@ -8,52 +5,57 @@ from aiogram.utils.i18n import gettext as _
 from aiogram.utils.media_group import MediaGroupBuilder
 
 from filters.ContentTypeFilter import ContentTypeFilter
-from handlers.media import CAPTION_MEDIA, file_id, send_media
+from handlers.content import EDITABLE, snapshot
+from handlers.formatting import author, context, deliver_text, expired, quote, versions
+from handlers.media import send_media
 from repo import Repo
 from utils.encryptor import get_text_hash, TextEncryptor
 
 message_edit_route = Router()
 
 
-@message_edit_route.edited_business_message(ContentTypeFilter(ContentType.TEXT, *CAPTION_MEDIA))
+@message_edit_route.edited_business_message(ContentTypeFilter(*EDITABLE))
 async def message_edited(bm: Message, bot: Bot, repo: Repo) -> None:
-    connection_id = get_text_hash(bm.business_connection_id)
-    user = repo.users.get_by_connection(connection_id)
+    cid = get_text_hash(bm.business_connection_id)
+    user = repo.users.get_by_connection(cid)
     if user is None or bm.from_user is None or user.id == bm.from_user.id:
         return
-
-    message = repo.messages.get(message_id=bm.message_id, connection_id=connection_id, chat_id=bm.chat.id)
+    message = repo.messages.get(bm.message_id, cid, bm.chat.id)
     if message is None:
+        return
+    active = repo.settings.active(cid, bm.chat.id)
+    if not active:
+        return
+    prefs, chat = active
+    if expired(message, prefs):
         return
 
     cipher = TextEncryptor(key=bm.business_connection_id)
-    chat = bm.chat
-    user_link = f"https://t.me/{chat.username}" if chat.username else f"tg://user?id={chat.id}"
-    text = _("<b>✏ Editing noticed!</b>"
-             "\n\nOld message by <b><a href='{user_link}'>{name}</a></b>:"
-             "<blockquote expandable>{old_msg}</blockquote>"
-             "\nNew message:"
-             "<blockquote expandable>{new_msg}</blockquote>",
-             locale=user.language).format(user_link=user_link,
-                                          name=html.escape(chat.full_name or str(chat.id)),
-                                          new_msg=bm.html_text,
-                                          old_msg=cipher.decrypt(message.message) if message.message else "")
-
-    message.message = cipher.encrypt(bm.html_text) if bm.html_text else None
-    if bm.content_type == ContentType.TEXT:
-        repo.messages.update(message)
-        await bot.send_message(chat_id=user.id, text=text)
+    old = cipher.decrypt(message.message) if message.message else ""
+    old_type = message.media_type
+    old_media = cipher.decrypt(message.media) if message.media else None
+    new = snapshot(bm, message, cipher)
+    repo.messages.update(message)
+    if not chat.edits:
         return
 
-    old_type = message.media_type
-    old_media = cipher.decrypt(message.media)
-    media = file_id(bm)
-    media_type = bm.content_type.value
-    message.media = cipher.encrypt(media)
-    message.media_type = media_type
-    repo.messages.update(message)
+    before, after = versions(old, new, prefs.highlight)
+    text = "<b>" + _("Message edited", locale=user.language) + "</b> · " + author(bm.chat)
+    text += context(repo, message, prefs, cipher, user.language)
+    if before or after:
+        text += "\n" + _("Before", locale=user.language) + quote(before or "—")
+        text += "\n" + _("After", locale=user.language) + quote(after or "—")
 
-    if old_media == media and old_type == media_type:
+    if not message.is_media:
+        await deliver_text(bot, user.id, text)
+        return
+    if len(text) > 1024:
+        await deliver_text(bot, user.id, text)
+        text = None
+
+    media = cipher.decrypt(message.media)
+    media_type = message.media_type
+    if not old_media or (old_media == media and old_type == media_type):
         await send_media(bot, user.id, media_type, media, text)
     elif ({old_type, media_type} <= {ContentType.PHOTO, ContentType.VIDEO}
           or old_type == media_type in (ContentType.AUDIO, ContentType.DOCUMENT)):
@@ -64,8 +66,3 @@ async def message_edited(bm: Message, bot: Bot, repo: Repo) -> None:
     else:
         await send_media(bot, user.id, old_type, old_media, text)
         await send_media(bot, user.id, media_type, media, None)
-
-
-@message_edit_route.edited_business_message()
-async def not_handled(msg: Message):
-    logging.warning("Edit of type %s is not handled", msg.content_type)

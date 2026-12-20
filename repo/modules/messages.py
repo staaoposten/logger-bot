@@ -1,4 +1,7 @@
-from sqlalchemy import BigInteger, Boolean, Column, Index, Integer, String, Text, select
+from time import time
+
+from sqlalchemy import BigInteger, Boolean, Column, Index, Integer, String, Text, delete, select
+from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.exc import IntegrityError
 
 from repo.modules.base import Base, BaseRepo
@@ -12,6 +15,10 @@ class MessageData(Base):
     chat_id = Column(BigInteger)
     message_id = Column(BigInteger)
     message = Column(Text, default=None)
+    stored_at = Column(BigInteger, default=lambda: int(time()))
+    sent_at = Column(BigInteger)
+    reply_id = Column(BigInteger)
+    rich_content = Column(Text().with_variant(MEDIUMTEXT(), "mysql"))
 
     is_sticker = Column(Boolean, default=False)
     is_media = Column(Boolean, default=False)
@@ -25,14 +32,41 @@ message_key = Index("uq_messages_connection_chat_message", MessageData.connectio
                     mysql_length={"connection_id": 64})
 
 
+class Activity(Base):
+    __tablename__ = "activity"
+
+    connection_id = Column(String(64), primary_key=True)
+    chat_id = Column(BigInteger, primary_key=True)
+    day = Column(Integer, primary_key=True)
+    received = Column(Integer, default=0)
+    edited = Column(Integer, default=0)
+    deleted = Column(Integer, default=0)
+    media = Column(Integer, default=0)
+
+
+def record(session, message, event):
+    key = (message.connection_id, message.chat_id, int(time()) // 86400)
+    row = session.get(Activity, key)
+    if row is None:
+        row = Activity(connection_id=key[0], chat_id=key[1], day=key[2])
+        session.add(row)
+    setattr(row, event, (getattr(row, event) or 0) + 1)
+    if event == "received" and (message.is_media or message.is_sticker):
+        row.media = (row.media or 0) + 1
+
+
 class MessagesRepo(BaseRepo):
-    def add(self, message: MessageData) -> None:
+    def add(self, message: MessageData) -> bool:
         try:
             with self._s.begin() as s:
                 s.add(message)
+                s.flush()
+                record(s, message, "received")
+            return True
         except IntegrityError:
             if self.get(message.message_id, message.connection_id, message.chat_id) is None:
                 raise
+            return False
 
     def get(self, message_id: int, connection_id: str, chat_id: int) -> MessageData | None:
         with self._s.begin() as s:
@@ -43,7 +77,11 @@ class MessagesRepo(BaseRepo):
     def update(self, message: MessageData) -> None:
         with self._s.begin() as s:
             s.add(message)
+            record(s, message, "edited")
 
     def delete(self, message: MessageData) -> None:
         with self._s.begin() as s:
-            s.delete(message)
+            removed = s.execute(delete(MessageData).where(MessageData.id == message.id,
+                                                          MessageData.connection_id == message.connection_id))
+            if removed.rowcount:
+                record(s, message, "deleted")
