@@ -25,7 +25,8 @@ Sender names in alerts link to the sender’s Telegram username when available. 
 uses an [ID mention](https://core.telegram.org/bots/api#formatting-options), which Telegram may
 restrict depending on the sender’s privacy settings and prior interactions with the bot.
 
-Edit alerts strike out removed words and bold additions. Context shows the original UTC timestamp,
+Edit alerts strike out removals and bold additions. For small corrections within a word,
+only the changed letters are highlighted. Context shows the original UTC timestamp,
 elapsed time and a short preview of the message being replied to, when it is still stored in that
 chat. Long alerts may be split into plain text. Statistics use UTC calendar days, start when the
 upgrade is installed and count logged activity even when alerts are muted.

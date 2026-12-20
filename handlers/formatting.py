@@ -28,18 +28,41 @@ def author(chat, sender=None):
     return f'<a href="{html.escape(target)}">{html.escape(name)}</a>'
 
 
-def versions(old, new, highlight):
-    before, after = plain(old), plain(new)
-    if not highlight or before == after:
-        return old, new
+def edit_spans(before, after):
     left, right = (re.findall(r"\w+|\s+|[^\w\s]", value) for value in (before, after))
-    parts = [[], []]
-    changes = SequenceMatcher(None, left, right).get_opcodes()
-    if len(changes) > 80:
+    for op, i, j, k, l in SequenceMatcher(None, left, right).get_opcodes():
+        if op != "replace":
+            yield op, "".join(left[i:j]), "".join(right[k:l])
+            continue
+        old_start, new_start = i, k
+        for x, y in zip(range(i, j), range(k, l)):
+            a, b = left[x], right[y]
+            if not (re.fullmatch(r"\w+", a) and re.fullmatch(r"\w+", b)):
+                continue
+            letters = SequenceMatcher(None, a, b)
+            if letters.ratio() < 0.5:
+                continue
+            if x > old_start:
+                yield op, "".join(left[old_start:x]), "".join(right[new_start:y])
+            for change, p, q, r, s in letters.get_opcodes():
+                yield change, a[p:q], b[r:s]
+            old_start, new_start = x + 1, y + 1
+        if old_start < j or new_start < l:
+            yield op, "".join(left[old_start:j]), "".join(right[new_start:l])
+
+
+def versions(old, new, highlight):
+    if not highlight:
         return old, new
-    for op, i, j, k, l in changes:
-        for output, tokens, tag in zip(parts, (left[i:j], right[k:l]), ("s", "b")):
-            value = html.escape("".join(tokens), quote=False)
+    before, after = plain(old), plain(new)
+    if before == after:
+        return old, new
+    parts = [[], []]
+    for count, (op, removed, added) in enumerate(edit_spans(before, after), 1):
+        if count > 80:
+            return old, new
+        for output, span, tag in zip(parts, (removed, added), ("s", "b")):
+            value = html.escape(span, quote=False)
             if value and op != "equal":
                 value = f"<{tag}>{value}</{tag}>"
             output.append(value)

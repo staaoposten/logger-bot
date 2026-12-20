@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, inspect, select
 
 from handlers.deleting import message_delete_route
 from handlers.edit import message_edit_route
+from handlers.formatting import versions
 from handlers.menu import menu_route
 from handlers.receive import message_receive_route
 from repo import Repo
@@ -237,6 +238,28 @@ class MessagesTest(IsolatedAsyncioTestCase):
         self.assertNotIn("UTC", text)
         self.assertNotIn("When", text)
         self.assertNotIn("<s>", text)
+
+    async def test_first_letter_edit_with_appended_sentence(self):
+        extra = ", the first letter was changed, wasnt it?"
+        await self.dispatch("business_message", message_id=1, text="test")
+        await self.dispatch("edited_business_message", message_id=1, text="eest" + extra)
+        alert = self.bot.send_message.await_args.kwargs["text"]
+        self.assertIn("<s>t</s>est</blockquote>", alert)
+        self.assertIn(f"<b>e</b>est<b>{extra}</b></blockquote>", alert)
+
+    def test_letter_changes_in_words(self):
+        cases = [
+            ("!test", "?eest", "<s>!</s><s>t</s>est", "<b>?</b><b>e</b>est"),
+            ("foo_bar", "foo_baz", "foo_ba<s>r</s>", "foo_ba<b>z</b>"),
+            ("cat", "cut", "c<s>a</s>t", "c<b>u</b>t"),
+            ("plan", "plane", "plan", "plan<b>e</b>"),
+            ("plans", "plan", "plan<s>s</s>", "plan"),
+            ("кіт &amp; кит", "кит &amp; кіт", "к<s>і</s>т &amp; к<s>и</s>т", "к<b>и</b>т &amp; к<b>і</b>т"),
+        ]
+        for old, new, before, after in cases:
+            with self.subTest(old=old, new=new):
+                self.assertEqual(versions(old, new, True), (before, after))
+                self.assertEqual(versions(old, new, False), (old, new))
 
     async def test_profile_and_incoming_alerts(self):
         await self.command("/chat 2")
