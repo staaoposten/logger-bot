@@ -59,17 +59,6 @@ msgid ""
 "New message:<blockquote expandable>{new_msg}</blockquote>"
 msgstr ""
 
-#: handlers/edit.py:140
-msgid ""
-"<b>📍 Location change detected!</b>\n"
-"\n"
-"by <b><a href='{user_link}'>{name}</a></b>\n"
-"\n"
-"P.S. The bot does not store information about the location and sees it "
-"only at the time of update. Therefore, it is impossible to find out what "
-"exactly has changed"
-msgstr ""
-
 #: handlers/receive.py:32
 msgid ""
 "An error has occurred! Please add the bot to your profile again!\n"

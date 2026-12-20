@@ -82,23 +82,6 @@ msgstr ""
 "<blockquote expandable>{old_msg}</blockquote>\n"
 "Нове повідомлення:<blockquote expandable>{new_msg}</blockquote>"
 
-#: handlers/edit.py:140
-msgid ""
-"<b>📍 Location change detected!</b>\n"
-"\n"
-"by <b><a href='{user_link}'>{name}</a></b>\n"
-"\n"
-"P.S. The bot does not store information about the location and sees it "
-"only at the time of update. Therefore, it is impossible to find out what "
-"exactly has changed"
-msgstr ""
-"<b>📍 Помічено зміну геолокації!</b>\n"
-"\n"
-"від <b><a href='{user_link}'>{name}</a></b>\n"
-"\n"
-"P.S. Бот не зберігає інформацію про місцезнаходження і бачить її тільки в "
-"момент оновлення. Тому дізнатися, що саме змінилося, неможливо"
-
 #: handlers/receive.py:32
 msgid ""
 "An error has occurred! Please add the bot to your profile again!\n"

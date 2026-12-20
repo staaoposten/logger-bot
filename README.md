@@ -15,7 +15,6 @@ allows you to guarantee complete safety of messages.
 - Media message without caption (Photo/Video/GIF/Voice/Audio)
 - Stickers
 - Video note
-- Location (It is not saved in the database, so when changed, only the current coordinates are displayed)
 
 ### Known Issues:
 - **Rich Messages and other new message types are currently unsupported!** Due to the different structure of such messages it will require

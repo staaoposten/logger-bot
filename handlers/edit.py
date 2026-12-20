@@ -128,30 +128,6 @@ async def media_edit(bm: Message, bot: Bot, repo: Repo) -> None:
             await bot.send_animation(chat_id=user.id, animation=media, caption=text)
 
 
-# Location change handler
-@message_edit_route.edited_business_message(ContentTypeFilter(ContentType.LOCATION, ))
-async def location_edit(bm: Message, bot: Bot, repo: Repo) -> None:
-    user = repo.users.get_by_connection(connection_id=get_text_hash(bm.business_connection_id))
-
-    user_link = ""
-    if bm.chat.has_private_forwards:
-        user_link = f"tg://user?id={bm.chat.id}"
-    elif bm.chat.username is not None:
-        user_link = "https://t.me/" + bm.chat.username
-
-    text = _(
-        "<b>📍 Location change detected!</b>"
-        "\n\nby <b><a href='{user_link}'>{name}</a></b>"
-        "\n\nP.S. The bot does not store information about the location and sees it only at the time of update. Therefore, it is impossible to find out what exactly has changed",
-        locale=user.language
-    ).format(
-        user_link=user_link,
-        name=html.escape(bm.chat.full_name)
-    )
-
-    await bot.send_message(chat_id=user.id, text=text)
-
-
 @message_edit_route.edited_business_message()
 async def not_handled(msg: Message):
     print(msg.content_type)
